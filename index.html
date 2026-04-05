@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Giveaway Pro</title>
+
+<style>
+body{
+margin:0;
+font-family:Arial;
+background:linear-gradient(135deg,#4facfe,#00f2fe);
+text-align:center;
+color:#333;
+}
+
+.container{
+padding:20px;
+}
+
+.card{
+background:white;
+padding:20px;
+border-radius:15px;
+box-shadow:0 10px 25px rgba(0,0,0,0.2);
+margin-top:20px;
+animation:fadeIn 0.8s;
+}
+
+input{
+width:90%;
+padding:12px;
+margin:8px;
+border-radius:10px;
+border:1px solid #ccc;
+}
+
+button{
+background:#25D366;
+color:white;
+padding:14px;
+border:none;
+border-radius:10px;
+width:90%;
+font-size:16px;
+cursor:pointer;
+}
+
+.progress-bar{
+height:20px;
+background:#ddd;
+border-radius:10px;
+overflow:hidden;
+margin-top:15px;
+}
+
+.progress{
+height:100%;
+width:0%;
+background:#25D366;
+transition:0.5s;
+}
+
+#winBox{
+display:none;
+color:green;
+font-size:20px;
+margin-top:15px;
+}
+
+@keyframes fadeIn{
+from{opacity:0;transform:translateY(20px);}
+to{opacity:1;}
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🎁 Student Smartphone Giveaway</h1>
+<p>Invite 10 friends & unlock reward</p>
+
+<button onclick="showForm()">Order the Phone</button>
+
+<div id="formBox" class="card" style="display:none;">
+<input id="name" placeholder="Full Name">
+<input id="phone" placeholder="Mobile Number">
+<button onclick="register()">Continue</button>
+</div>
+
+<div id="refBox" class="card" style="display:none;">
+<h3>Your Referral Progress</h3>
+
+<p id="linkBox"></p>
+
+<button onclick="share()">Share on WhatsApp</button>
+
+<div class="progress-bar">
+<div id="progress" class="progress"></div>
+</div>
+
+<p id="percent">0%</p>
+
+<div id="winBox">
+🎉 You unlocked reward!
+</div>
+
+</div>
+
+</div>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+<script>
+
+// 🔥 Firebase config (अपना डालो)
+var firebaseConfig = {
+apiKey: "YOUR_API_KEY",
+authDomain: "YOUR_DOMAIN",
+projectId: "YOUR_PROJECT_ID"
+};
+
+firebase.initializeApp(firebaseConfig);
+var db = firebase.firestore();
+
+// 👉 referral detect
+const params = new URLSearchParams(window.location.search);
+const ref = params.get("ref");
+
+if(ref){
+localStorage.setItem("referredBy", ref);
+}
+
+// UI
+function showForm(){
+document.getElementById("formBox").style.display="block";
+}
+
+// Register user
+function register(){
+let name = document.getElementById("name").value;
+let phone = document.getElementById("phone").value;
+
+if(!name || !phone){
+alert("Fill all fields");
+return;
+}
+
+let userId = "user_" + Date.now();
+
+db.collection("users").doc(userId).set({
+name:name,
+phone:phone,
+referrals:0,
+referredBy:localStorage.getItem("referredBy") || null
+});
+
+localStorage.setItem("userId", userId);
+
+// update referral of parent
+if(ref){
+db.collection("users").doc(ref).update({
+referrals: firebase.firestore.FieldValue.increment(1)
+});
+}
+
+document.getElementById("formBox").style.display="none";
+document.getElementById("refBox").style.display="block";
+
+// generate link
+let link = window.location.origin + "?ref=" + userId;
+document.getElementById("linkBox").innerHTML = "Your Link:<br>"+link;
+
+// start tracking
+loadData(userId);
+}
+
+// Share
+function share(){
+let userId = localStorage.getItem("userId");
+let link = window.location.origin + "?ref=" + userId;
+
+let msg = encodeURIComponent(
+"🎁 Free Smartphone Giveaway!\nJoin 👉 " + link
+);
+
+window.open("https://wa.me/?text="+msg,"_blank");
+}
+
+// realtime data
+function loadData(userId){
+db.collection("users").doc(userId)
+.onSnapshot(doc=>{
+let data = doc.data();
+let count = data.referrals;
+
+let percent = count * 10;
+
+document.getElementById("progress").style.width = percent+"%";
+document.getElementById("percent").innerText = percent+"%";
+
+if(count >= 10){
+document.getElementById("winBox").style.display="block";
+
+// redirect monetization
+setTimeout(()=>{
+window.location.href="YOUR_CPA_OR_AMAZON_LINK";
+},2000);
+}
+});
+}
+
+</script>
+
+</body>
+</html>)    
